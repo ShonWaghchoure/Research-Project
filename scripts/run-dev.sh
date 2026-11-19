@@ -25,8 +25,18 @@ export DEMO_BOT_COUNT="${DEMO_BOT_COUNT:-20}"
 BACKEND_PID=$!
 echo "Backend running on PID $BACKEND_PID (http://localhost:8000) DEMO_MODE=$DEMO_MODE INTERVAL_SECONDS=$INTERVAL_SECONDS"
 
-# Start frontend
-(cd "$ROOT_DIR/frontend" && exec npm run dev) &
+# Start frontend. FRONTEND_PROD=1 (set by `make demo`) serves an optimised build: pages
+# open instantly and use far less memory than `next dev`, which matters on an 8 GB laptop.
+if [ "${FRONTEND_PROD:-0}" = "1" ]; then
+  echo "Building frontend (production, ~1-2 min)…"
+  (cd "$ROOT_DIR/frontend" && NEXT_PUBLIC_ENABLE_DEMO_WALLET=true npm run build >/dev/null) || {
+    echo "Frontend build failed; run 'cd frontend && npm run build' to see why." >&2
+    exit 1
+  }
+  (cd "$ROOT_DIR/frontend" && exec npm run start -- -p 3000) &
+else
+  (cd "$ROOT_DIR/frontend" && exec npm run dev) &
+fi
 FRONTEND_PID=$!
 echo "Frontend running on PID $FRONTEND_PID (http://localhost:3000)"
 

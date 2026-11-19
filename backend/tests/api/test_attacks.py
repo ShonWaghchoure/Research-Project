@@ -47,7 +47,7 @@ def test_sybil_defenses_reduce_attacker_advantage(
     admin_addr, admin_pk = admin_account
     token = login(client, seeded_db, admin_addr, admin_pk, UserRole.admin)
     headers = {"Authorization": f"Bearer {token}"}
-    params = {**_FAST, "participants": 30, "max_intervals": 24, "seed": 42}
+    params = {**_FAST, "participants": 30, "max_intervals": 24, "seed": 42, "start_slot": 0}
 
     off = client.post(
         "/admin/attacks/run",

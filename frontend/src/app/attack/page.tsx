@@ -107,6 +107,7 @@ export default function AttackLabPage() {
               offPaise={off?.attacker_profit_paise ?? null}
               onPaise={on?.attacker_profit_paise ?? null}
             />
+            <HonestGain off={off} on={on} />
           </CardBody>
         </Card>
         <Card>
@@ -124,5 +125,39 @@ export default function AttackLabPage() {
         </CardBody>
       </Card>
     </>
+  );
+}
+
+function honestGainPaise(run: { summary: Record<string, unknown> } | null | undefined): number | null {
+  const honest = run?.summary?.honest as { gain_paise?: number } | undefined;
+  return typeof honest?.gain_paise === "number" ? honest.gain_paise : null;
+}
+
+/** Honest participants' welfare gain versus grid-only, defenses off and on. */
+function HonestGain({
+  off,
+  on,
+}: {
+  off: { summary: Record<string, unknown> } | null | undefined;
+  on: { summary: Record<string, unknown> } | null | undefined;
+}) {
+  const a = honestGainPaise(off);
+  const b = honestGainPaise(on);
+  if (a === null && b === null) return null;
+  const fmt = (v: number | null) => (v === null ? "—" : `₹${(v / 100).toFixed(2)}`);
+  return (
+    <div className="mt-2 border-t border-border pt-2 text-sm">
+      <p className="text-text-muted">Honest participants&apos; gain versus grid-only</p>
+      <div className="mt-1 grid grid-cols-2 gap-2">
+        <div>
+          <p className="text-xs text-text-muted">Defenses off</p>
+          <p className="num font-medium" data-testid="honest-off">{fmt(a)}</p>
+        </div>
+        <div>
+          <p className="text-xs text-text-muted">Defenses on</p>
+          <p className="num font-medium" data-testid="honest-on">{fmt(b)}</p>
+        </div>
+      </div>
+    </div>
   );
 }

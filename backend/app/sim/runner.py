@@ -90,6 +90,9 @@ class SimConfig:
     sign_meters: bool = True
     # Cap total intervals (Phase 10 attack lab / tests). None = days * SLOTS_PER_DAY.
     max_intervals: Optional[int] = None
+    # Slot of day the run starts at (0 = midnight). Short attack-lab runs start in
+    # daylight so there is solar supply to trade.
+    start_slot: int = 0
     # Phase 11: shallow Scenario field overrides (sybil_count, capacity_kw, …)
     # and bot_param overrides applied to every BotSpec (withhold, inflate, after, …).
     scenario_overrides: Dict[str, Any] = field(default_factory=dict)
@@ -367,7 +370,7 @@ def run(cfg: SimConfig, out_dir: str | Path) -> Dict[str, Any]:
     bad_readings_total = 0
 
     for t in range(intervals):
-        slot = t % SLOTS_PER_DAY
+        slot = (t + cfg.start_slot) % SLOTS_PER_DAY
         cloud_f, cloud_a = weather.forecast(t), weather.actual(t)
 
         # 1-3. positions ------------------------------------------------------

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -160,9 +160,16 @@ function PositionCard({ interval }: { interval: ReturnType<typeof useCurrentInte
 
   const form = useForm<PositionFormInput, unknown, PositionForm>({
     resolver: zodResolver(positionSchema),
-    defaultValues: { side: "buy", qty_kwh: 1, limit_price_inr: 5.5, deadline: "" },
+    defaultValues: { side: "buy", qty_kwh: 0.5, limit_price_inr: 5.5, deadline: "" },
     mode: "onChange",
   });
+  // Read isValid on every render: react-hook-form only tracks formState fields that are
+  // read, and the submit button's `||` chain would otherwise skip it while the window is
+  // closed, leaving the button disabled after the window opens.
+  const { isValid } = form.formState;
+  useEffect(() => {
+    void form.trigger();
+  }, [form]);
   const side = form.watch("side");
   const qty = Number(form.watch("qty_kwh"));
   const limit = Number(form.watch("limit_price_inr"));
@@ -186,6 +193,16 @@ function PositionCard({ interval }: { interval: ReturnType<typeof useCurrentInte
 
   const volumeCapKwh = reputation.data?.volume_cap_kwh ?? null;
   const overCap = volumeCapKwh !== null && qty > volumeCapKwh;
+  // Newcomers start with a small volume cap (≈0.55 kWh). Pre-fill a quantity that fits,
+  // once, so the form is never invalid on first load.
+  const capApplied = useRef(false);
+  useEffect(() => {
+    if (capApplied.current || volumeCapKwh === null) return;
+    capApplied.current = true;
+    if (Number(form.getValues("qty_kwh")) > volumeCapKwh) {
+      form.setValue("qty_kwh", Math.max(0.001, Math.floor(volumeCapKwh * 10) / 10), { shouldValidate: true });
+    }
+  }, [volumeCapKwh, form]);
 
   const existing = positions.data?.find((p) => p.interval_id === iv?.id) ?? null;
   // Leave time for the signature and mining before the on-chain deadline.
@@ -502,7 +519,7 @@ function PositionCard({ interval }: { interval: ReturnType<typeof useCurrentInte
           <Button
             type="submit"
             variant="primary"
-            disabled={!canCommit || !!existing || !!suspended || overCap || escrowShort > 0n || !form.formState.isValid}
+            disabled={!canCommit || !!existing || !!suspended || overCap || escrowShort > 0n || !isValid}
             data-testid="submit-position"
           >
             {side === "buy" ? "Commit buy" : "Commit sell"}

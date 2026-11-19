@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ExplorerLinks } from "@/components/audit/explorer-links";
 import { HashCompare } from "@/components/audit/hash-compare";
 import { MerkleViewer } from "@/components/audit/merkle-viewer";
@@ -11,6 +11,7 @@ import { Field, Input } from "@/components/ui/field";
 import { api, ApiError } from "@/lib/api/client";
 import type { AuditReport, AuditRerunResponse } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth";
+import { useCurrentInterval } from "@/lib/queries";
 
 export default function AuditPage() {
   const role = useAuth((s) => s.role);
@@ -20,6 +21,11 @@ export default function AuditPage() {
   const [rerun, setRerun] = useState<AuditRerunResponse | null>(null);
   const [busy, setBusy] = useState<"load" | "rerun" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Pre-fill the most recent finished interval (the current one is still sealed).
+  const current = useCurrentInterval().data;
+  useEffect(() => {
+    if (!intervalId && current && current.id > 1) setIntervalId(String(current.id - 1));
+  }, [current, intervalId]);
 
   const load = async () => {
     const id = Number(intervalId);

@@ -7,16 +7,22 @@ from datetime import datetime, timezone
 from app.db.models import IntervalState
 
 # Inclusive-exclusive fractions within [starts_at, ends_at).
+# COMMIT is the longest phase (40% of the interval) so a person can place a bid by hand;
+# OPEN only needs long enough for the on-chain openInterval to confirm.
 PHASE_BOUNDS: tuple[tuple[IntervalState, float, float], ...] = (
-    (IntervalState.OPEN, 0.00, 0.25),
-    (IntervalState.COMMIT, 0.25, 0.45),
-    (IntervalState.REVEAL, 0.45, 0.60),
-    (IntervalState.CLEARING, 0.60, 0.72),
+    (IntervalState.OPEN, 0.00, 0.10),
+    (IntervalState.COMMIT, 0.10, 0.50),
+    (IntervalState.REVEAL, 0.50, 0.62),
+    (IntervalState.CLEARING, 0.62, 0.72),
     (IntervalState.SETTLED, 0.72, 0.88),
     (IntervalState.METERED, 0.88, 1.0),
 )
 
 STATE_ORDER: tuple[IntervalState, ...] = tuple(s for s, _, _ in PHASE_BOUNDS)
+
+
+def _bound_end(state: IntervalState) -> float:
+    return next(hi for s, _, hi in PHASE_BOUNDS if s == state)
 
 
 def _ensure_aware(dt: datetime) -> datetime:
@@ -52,19 +58,19 @@ def expected_state(starts_at: datetime, ends_at: datetime, now: datetime) -> Int
 
 
 def commit_deadline_ts(starts_at: datetime, ends_at: datetime) -> int:
-    """Unix time when commits close (end of COMMIT = 0.45)."""
+    """Unix time when commits close (end of COMMIT)."""
     start = _ensure_aware(starts_at)
     end = _ensure_aware(ends_at)
     dur = (end - start).total_seconds()
-    return int((start.timestamp() + 0.45 * dur))
+    return int((start.timestamp() + _bound_end(IntervalState.COMMIT) * dur))
 
 
 def reveal_deadline_ts(starts_at: datetime, ends_at: datetime) -> int:
-    """Unix time when reveal closes (end of REVEAL = 0.60)."""
+    """Unix time when reveal closes (end of REVEAL)."""
     start = _ensure_aware(starts_at)
     end = _ensure_aware(ends_at)
     dur = (end - start).total_seconds()
-    return int((start.timestamp() + 0.60 * dur))
+    return int((start.timestamp() + _bound_end(IntervalState.REVEAL) * dur))
 
 
 def next_state(current: IntervalState) -> IntervalState | None:

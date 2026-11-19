@@ -13,13 +13,15 @@ export const RPC_URL = process.env.NEXT_PUBLIC_RPC_URL ?? "http://127.0.0.1:8545
  * Index 0 is the operator / admin; the UI offers 1 to 5 for people trying the app without
  * a browser wallet. Only enabled on the local chain.
  */
+// Accounts the demo bots never use (`make demo` runs bots on #2–#17), so a person
+// trading in the demo never clashes with a bot's transactions.
 export const DEMO_ACCOUNTS: Address[] = [
-  "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
-  "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
-  "0x90F79bf6EB2c4f870365E785982E1f101E93b906",
-  "0x15d34AAf54267DB7D7c367839AAf71A00a2C6A65",
-  "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc",
+  "0x70997970C51812dc3A010C7d01b50e0d17dc79C8", // Hardhat #1
+  "0xdD2FD4581271e230360230F9337D5c0430Bf44C0", // Hardhat #18
+  "0x8626f6940E2eb28930eFb4CeF49B2d1F2C9C1199", // Hardhat #19
+  "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", // Hardhat #0: seeded admin
 ];
+export const DEMO_ACCOUNT_NAMES = ["Demo account 1", "Demo account 2", "Demo account 3", "Demo admin (attack lab, admin)"];
 
 /**
  * Demo wallets sign with Hardhat's publicly known keys, so they must never appear on a
@@ -49,7 +51,7 @@ function demoConnector(account: Address, index: number) {
     return {
       ...c,
       id,
-      name: `Demo account ${index + 1}`,
+      name: DEMO_ACCOUNT_NAMES[index] ?? `Demo account ${index + 1}`,
       connect: async function (this: unknown, args?: Parameters<typeof c.connect>[0]) {
         const result = await c.connect.call(this as never, args);
         await storage?.setItem(flag, true);
@@ -92,7 +94,7 @@ export const config = createConfig({
   chains,
   connectors: [
     injected({ shimDisconnect: true }),
-    ...(DEMO_WALLET_ENABLED ? DEMO_ACCOUNTS.slice(0, 3).map((a, i) => demoConnector(a, i)) : []),
+    ...(DEMO_WALLET_ENABLED ? DEMO_ACCOUNTS.map((a, i) => demoConnector(a, i)) : []),
   ],
   transports: {
     [hardhat.id]: http(RPC_URL),

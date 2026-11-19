@@ -6,8 +6,10 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-INTERVAL_SECONDS="${INTERVAL_SECONDS:-45}"
-DEMO_BOT_COUNT="${DEMO_BOT_COUNT:-20}"
+# 90 s gives a person ~40 s to commit during a live demo.
+INTERVAL_SECONDS="${INTERVAL_SECONDS:-90}"
+# Bots use Hardhat #2–#17; #1, #18, #19 stay free for the website's demo wallets.
+DEMO_BOT_COUNT="${DEMO_BOT_COUNT:-16}"
 DEMO_MODE="${DEMO_MODE:-1}"
 OPEN_BROWSER="${OPEN_BROWSER:-1}"
 
@@ -91,7 +93,7 @@ echo "→ seed (20 pre-funded Hardhat wallets)"
 
 echo "→ starting API + Next.js (demo bots)"
 export DEMO_MODE INTERVAL_SECONDS DEMO_BOT_COUNT
-bash "$ROOT_DIR/scripts/run-dev.sh" &
+FRONTEND_PROD="${FRONTEND_PROD:-1}" bash "$ROOT_DIR/scripts/run-dev.sh" &
 DEV_PID=$!
 echo "$DEV_PID" > "$ROOT_DIR/.demo/dev.pid"
 
@@ -111,12 +113,20 @@ if [ "$ok" != "1" ]; then
   exit 1
 fi
 
-for i in $(seq 1 60); do
+echo "→ waiting for the frontend (production build takes ~1–2 min)…"
+for i in $(seq 1 300); do
   code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000 2>/dev/null || echo 000)
   if [ "$code" = "200" ] || [ "$code" = "304" ]; then
     break
   fi
   sleep 1
+done
+
+# `next dev` compiles each page on its first visit (10–30 s). Visit them all now so
+# nothing stalls in front of the audience.
+echo "→ warming up pages (first compile, ~1–2 min)…"
+[ "${FRONTEND_PROD:-1}" = "1" ] || for p in onboarding dashboard trade market grid reputation fairness attack audit admin status; do
+  curl -s -o /dev/null --max-time 120 "http://127.0.0.1:3000/$p" || true
 done
 
 echo ""

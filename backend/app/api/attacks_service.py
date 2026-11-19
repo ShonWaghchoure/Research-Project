@@ -133,6 +133,8 @@ def run_attack(scenario: str, params: dict[str, Any], defenses: bool) -> dict[st
         defenses=defenses,
         mode="B3",
         max_intervals=max_intervals,
+        # 09:00 by default, so the short run covers daylight hours and has solar to trade.
+        start_slot=int(params.get("start_slot", 36)) % 96,
     )
     with tempfile.TemporaryDirectory(prefix="attack_lab_") as tmp:
         out = Path(tmp)

@@ -27,8 +27,9 @@ export const useCurrentInterval = () =>
   useQuery({
     queryKey: queryKeys.interval,
     queryFn: api.intervals.current,
-    // Fallback polling when the socket is down.
-    refetchInterval: 15_000,
+    // Short poll: the commit window is ~36 s in the demo, so the page must notice it
+    // starting even if a WebSocket message is missed.
+    refetchInterval: 3_000,
   });
 
 export const usePriceHistory = (limit = 96) =>

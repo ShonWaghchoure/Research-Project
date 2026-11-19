@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAccount, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { LogOut, Wallet } from "lucide-react";
@@ -19,10 +19,16 @@ export function WalletButton() {
   const signOut = useAuth((s) => s.signOut);
   const me = useAuth((s) => s.me);
   const [open, setOpen] = useState(false);
+  // Wallet state is restored in the browser only, so render after mount to keep the
+  // server HTML and the first client render identical (avoids a hydration mismatch).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const wrongNetwork = isConnected && chainId !== CHAIN_ID;
   const injected = connectors.find((c) => c.id === "injected");
   const demos = connectors.filter((c) => c.id.startsWith("demo-"));
+
+  if (!mounted) return <div className="h-4 w-12" aria-hidden />;
 
   if (isConnected && address) {
     return (

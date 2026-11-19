@@ -14,6 +14,9 @@ const config: HardhatUserConfig = {
   networks: {
     hardhat: {
       chainId: 31337,
+      // Bursts of demo bot transactions would otherwise push block time ahead of the
+      // wall clock (+1 s per block) and delay the next market interval.
+      allowBlocksWithSameTimestamp: true,
     },
     localhost: {
       url: "http://127.0.0.1:8545",
